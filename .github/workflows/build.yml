@@ -3,7 +3,7 @@ on:
   push:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -53,3 +53,17 @@ jobs:
         with:
           name: CrazyClone-APK
           path: engine/app/build/outputs/apk/debug/*.apk
+      - name: Publish APKs as a release (direct download on a phone)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd engine/app/build/outputs/apk/debug
+          for f in *.apk; do
+            case "$f" in
+              *arm64*) cp "$f" ../CrazyClone-arm64.apk ;;
+              *armeabi*) cp "$f" ../CrazyClone-32bit.apk ;;
+            esac
+          done
+          cd ..
+          tag="build-${{ github.run_number }}"
+          gh release create "$tag" CrazyClone-arm64.apk CrazyClone-32bit.apk -R "${{ github.repository }}" --target "${{ github.sha }}" --title "Crazy Clone $tag" --notes "Automatic test build. Download CrazyClone-arm64.apk for most phones."
