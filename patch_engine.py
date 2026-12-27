@@ -34,3 +34,63 @@ fallback = """if (componentName.getPackageName().equals(BlackBoxCore.getAppPacka
             }
             """
 open(path, "w", encoding="utf-8").write(source[:at] + fallback + source[at:])
+
+# Android 13+: LocaleManager rejects a cloned app's package name (READ_APP_SPECIFIC_LOCALES).
+# Ask with the host package instead, and never let a clone change the host app's language.
+base = sys.argv[1] + "/Bcore/src/main/java/top/niunaijun/blackbox/fake/"
+proxy = """package top.niunaijun.blackbox.fake.service;
+
+import android.os.IBinder;
+
+import java.lang.reflect.Method;
+
+import black.android.os.BRServiceManager;
+import top.niunaijun.blackbox.fake.hook.BinderInvocationStub;
+import top.niunaijun.blackbox.utils.MethodParameterUtils;
+
+public class ILocaleManagerProxy extends BinderInvocationStub {
+    public ILocaleManagerProxy() {
+        super(BRServiceManager.get().getService("locale"));
+    }
+
+    @Override
+    protected Object getWho() {
+        try {
+            IBinder service = BRServiceManager.get().getService("locale");
+            return Class.forName("android.app.ILocaleManager$Stub")
+                    .getMethod("asInterface", IBinder.class).invoke(null, service);
+        } catch (Exception e) {
+            throw new IllegalStateException("Cannot reach the locale service", e);
+        }
+    }
+
+    @Override
+    protected void inject(Object baseInvocation, Object proxyInvocation) {
+        replaceSystemService("locale");
+    }
+
+    @Override
+    public boolean isBadEnv() {
+        return false;
+    }
+
+    @Override
+    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        if ("setApplicationLocales".equals(method.getName())) {
+            return null;
+        }
+        MethodParameterUtils.replaceFirstAppPkg(args);
+        return super.invoke(proxy, method, args);
+    }
+}
+"""
+open(base + "service/ILocaleManagerProxy.java", "w", encoding="utf-8").write(proxy)
+hooks = base + "hook/HookManager.java"
+source = open(hooks, encoding="utf-8").read()
+line = "addInjector(new IPackageManagerProxy());"
+assert line in source
+source = source.replace(line, line + """
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                addInjector(new top.niunaijun.blackbox.fake.service.ILocaleManagerProxy());
+            }""", 1)
+open(hooks, "w", encoding="utf-8").write(source)
