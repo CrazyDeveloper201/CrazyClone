@@ -94,3 +94,23 @@ source = source.replace(line, line + """
                 addInjector(new top.niunaijun.blackbox.fake.service.ILocaleManagerProxy());
             }""", 1)
 open(hooks, "w", encoding="utf-8").write(source)
+
+# A clone's background service can start when the engine has no info for its package.
+# Retry briefly, then skip that service instead of crashing the process.
+path = sys.argv[1] + "/Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java"
+source = open(path, encoding="utf-8").read()
+old = "        ApplicationInfo applicationInfo = packageInfo.applicationInfo;\n        if (packageInfo.providers == null) {"
+assert source.count(old) == 1
+source = source.replace(old, """        for (int i = 0; packageInfo == null && i < 3; i++) {
+            android.os.SystemClock.sleep(200);
+            packageInfo = BlackBoxCore.getBPackageManager().getPackageInfo(packageName, PackageManager.GET_PROVIDERS, BActivityThread.getUserId());
+        }
+        if (packageInfo == null || packageInfo.applicationInfo == null) {
+            android.util.Log.w("CrazyClone", "No package info for " + packageName + " user " + BActivityThread.getUserId());
+            return;
+        }
+""" + old)
+old = "bindApplication(serviceInfo.packageName, serviceInfo.processName);\n        }\n"
+assert source.count(old) == 2
+source = source.replace(old, old + "        if (mBoundApplication == null) return null;\n")
+open(path, "w", encoding="utf-8").write(source)
