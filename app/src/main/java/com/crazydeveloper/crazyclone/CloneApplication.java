@@ -2,8 +2,10 @@ package com.crazydeveloper.crazyclone;
 
 import android.app.Application;
 import android.content.Context;
+import com.crazydeveloper.crazyclone.utils.CloneProfile;
 import com.crazydeveloper.crazyclone.utils.CrashLog;
 import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.app.configuration.AppLifecycleCallback;
 import top.niunaijun.blackbox.app.configuration.ClientConfiguration;
 
 public class CloneApplication extends Application {
@@ -12,6 +14,7 @@ public class CloneApplication extends Application {
         super.attachBaseContext(base);
         CrashLog.init(base);
         CrashLog.install();
+        CloneProfile.init(base);
         try {
             BlackBoxCore.get().closeCodeInit();
             BlackBoxCore.get().onBeforeMainApplicationAttach(this, base);
@@ -32,6 +35,12 @@ public class CloneApplication extends Application {
                 }
             });
             BlackBoxCore.get().onAfterMainApplicationAttach(this, base);
+            BlackBoxCore.get().addAppLifecycleCallback(new AppLifecycleCallback() {
+                @Override
+                public void beforeCreateApplication(String packageName, String processName, Context context, int userId) {
+                    CloneProfile.applyDevice(userId);
+                }
+            });
         } catch (Throwable e) {
             CrashLog.save("Engine attach", e);
         }

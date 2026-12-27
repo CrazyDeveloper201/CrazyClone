@@ -6,15 +6,19 @@ import android.content.pm.PackageManager;
 import android.os.Process;
 import android.util.Log;
 import com.crazydeveloper.crazyclone.models.CloneInfo;
+import com.crazydeveloper.crazyclone.utils.CloneProfile;
 import com.crazydeveloper.crazyclone.utils.CrashLog;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Properties;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.entity.location.BLocation;
 import top.niunaijun.blackbox.entity.pm.InstallResult;
+import top.niunaijun.blackbox.fake.frameworks.BLocationManager;
 
 /** Each clone is one virtual user inside BlackBox, so its data is separate. */
 public class BlackBoxEngine implements VirtualizationEngine {
@@ -24,11 +28,31 @@ public class BlackBoxEngine implements VirtualizationEngine {
             String error = ensureInstalled(context, clone);
             if (error != null) return error;
             addGoogleServicesIfPossible((int) clone.id);
+            applyLocation(clone);
             boolean opened = BlackBoxCore.get().launchApk(clone.originalPackage, (int) clone.id);
             return opened ? null : "The engine could not open this app.";
         } catch (Throwable e) {
             CrashLog.save("Launch " + clone.originalPackage, e);
             return "Launch failed: " + e;
+        }
+    }
+
+    private void applyLocation(CloneInfo clone) {
+        try {
+            Properties values = CloneProfile.load(clone.id);
+            int userId = (int) clone.id;
+            String latitude = values.getProperty(CloneProfile.LATITUDE, "");
+            String longitude = values.getProperty(CloneProfile.LONGITUDE, "");
+            BLocationManager locations = BLocationManager.get();
+            if (latitude.length() == 0 || longitude.length() == 0) {
+                locations.setPattern(userId, clone.originalPackage, BLocationManager.CLOSE_MODE);
+            } else {
+                locations.setPattern(userId, clone.originalPackage, BLocationManager.OWN_MODE);
+                locations.setLocation(userId, clone.originalPackage,
+                        new BLocation(Double.parseDouble(latitude), Double.parseDouble(longitude)));
+            }
+        } catch (Throwable t) {
+            CrashLog.save("Location", t);
         }
     }
 

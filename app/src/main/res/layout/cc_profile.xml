@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Leave a box empty to use your phone's real value."/>
+  <EditText android:id="@+id/cc_brand" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Brand" android:inputType="text"/>
+  <EditText android:id="@+id/cc_manufacturer" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Manufacturer" android:inputType="text"/>
+  <EditText android:id="@+id/cc_model" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Model" android:inputType="text"/>
+  <EditText android:id="@+id/cc_device" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Device name" android:inputType="text"/>
+  <EditText android:id="@+id/cc_latitude" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Latitude (example 28.6139)" android:inputType="numberSigned|numberDecimal"/>
+  <EditText android:id="@+id/cc_longitude" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Longitude (example 77.2090)" android:inputType="numberSigned|numberDecimal"/>
+ </LinearLayout>
+</ScrollView>

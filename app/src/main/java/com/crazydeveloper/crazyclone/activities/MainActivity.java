@@ -40,12 +40,14 @@ import com.crazydeveloper.crazyclone.adapters.CloneAdapter;
 import com.crazydeveloper.crazyclone.database.DbHelper;
 import com.crazydeveloper.crazyclone.dialogs.AppPicker;
 import com.crazydeveloper.crazyclone.dialogs.Dialogs;
+import com.crazydeveloper.crazyclone.dialogs.ProfileDialog;
 import com.crazydeveloper.crazyclone.managers.CloneManager;
 import com.crazydeveloper.crazyclone.models.AppInfo;
 import com.crazydeveloper.crazyclone.models.CloneInfo;
 import com.crazydeveloper.crazyclone.models.InstalledApp;
 import com.crazydeveloper.crazyclone.utils.AppIcons;
 import com.crazydeveloper.crazyclone.utils.ApkImporter;
+import com.crazydeveloper.crazyclone.utils.CloneProfile;
 import com.crazydeveloper.crazyclone.utils.CrashLog;
 import com.crazydeveloper.crazyclone.virtualization.BlackBoxEngine;
 import com.crazydeveloper.crazyclone.virtualization.VirtualizationEngine;
@@ -186,7 +188,7 @@ public class MainActivity extends AppCompatActivity implements CloneAdapter.Acti
             @Override
             public void run() {
                 Dialogs.message(MainActivity.this, "About Crazy Clone",
-                        "Version 3.5\nEngine: BlackBox (Apache 2.0).\nNot every app can run inside a clone.\n\n"
+                        "Version 3.6\nEngine: BlackBox (Apache 2.0).\nNot every app can run inside a clone.\n\n"
                         + "Privacy: engine log upload is turned off. Cloned apps can use the network and the "
                         + "permissions you give Crazy Clone.");
             }
@@ -390,6 +392,8 @@ public class MainActivity extends AppCompatActivity implements CloneAdapter.Acti
         String[] names = {"Open", "Add another clone", "Rename", "Add to home screen", "Add Google services",
                 "Force stop", "Clear data", "Delete"};
         for (int i = 0; i < names.length; i++) menu.getMenu().add(0, i, i, names[i]);
+        menu.getMenu().add(0, 8, 2, "Device and location");
+        menu.getMenu().add(0, 9, 2, "File manager");
         menu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
             @Override
             public boolean onMenuItemClick(MenuItem item) {
@@ -402,7 +406,22 @@ public class MainActivity extends AppCompatActivity implements CloneAdapter.Acti
 
     private void handleMenu(int choice, final CloneInfo clone) {
         final Context app = getApplicationContext();
-        if (choice == 0) {
+        if (choice == 8) {
+            ProfileDialog.show(this, clone.id, new Runnable() {
+                @Override
+                public void run() {
+                    runJob(new Job() {
+                        @Override
+                        public String run() {
+                            return engine.stop(clone);
+                        }
+                    }, "Saved. Open the clone again.");
+                }
+            });
+        } else if (choice == 9) {
+            startActivity(new Intent(this, FilesActivity.class)
+                    .putExtra("package", clone.originalPackage).putExtra("clone_id", clone.id));
+        } else if (choice == 0) {
             onOpen(clone);
         } else if (choice == 1) {
             AppInfo info = db.findApp(clone.originalPackage);
@@ -461,6 +480,7 @@ public class MainActivity extends AppCompatActivity implements CloneAdapter.Acti
             }
         });
         manager.deleteClone(clone);
+        CloneProfile.delete(clone.id);
         boolean others = false;
         for (CloneInfo other : db.getClones("", Integer.MAX_VALUE)) {
             if (other.originalPackage.equals(clone.originalPackage)) others = true;
