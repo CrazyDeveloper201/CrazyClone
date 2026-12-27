@@ -1,5 +1,7 @@
 """Fix: the engine returned null for Crazy Clone's own app info when virtual user 0 did not exist,
 which crashed ActivityThread.handleBindApplication."""
+import os
+import re
 import sys
 
 path = sys.argv[1] + "/Bcore/src/main/java/top/niunaijun/blackbox/fake/service/IPackageManagerProxy.java"
@@ -114,3 +116,24 @@ old = "bindApplication(serviceInfo.packageName, serviceInfo.processName);\n     
 assert source.count(old) == 2
 source = source.replace(old, old + "        if (mBoundApplication == null) return null;\n")
 open(path, "w", encoding="utf-8").write(source)
+
+# The engine answers every Play Store lookup with an unsigned fake, so apps such as
+# WhatsApp reject Google Play services. Return the signed package instead.
+def fix_play_store(root):
+    path = os.path.join(root, "Bcore/src/main/java/top/niunaijun/blackbox/fake/service/IPackageManagerProxy.java")
+    with open(path, encoding="utf-8") as f:
+        source = f.read()
+    old = re.compile(r'if \("com\.android\.vending"\.equals\(packageName\)\) \{\s*return createFakeGooglePlayServicesPackageInfo\(\);\s*\}')
+    new = """if ("com.android.vending".equals(packageName)) {
+                PackageInfo store = BlackBoxCore.getBPackageManager().getPackageInfo(packageName, flags, BlackBoxCore.getUserId());
+                return store != null ? store : method.invoke(who, args);
+            }"""
+    source, count = old.subn(lambda match: new, source)
+    if count != 1:
+        sys.exit("Play Store patch did not apply")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(source)
+
+
+fix_play_store(sys.argv[1])
+
