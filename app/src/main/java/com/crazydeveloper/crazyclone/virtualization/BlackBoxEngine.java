@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Process;
+import android.util.Log;
 import com.crazydeveloper.crazyclone.models.CloneInfo;
 import com.crazydeveloper.crazyclone.utils.CrashLog;
 import java.io.File;
@@ -22,11 +23,24 @@ public class BlackBoxEngine implements VirtualizationEngine {
         try {
             String error = ensureInstalled(context, clone);
             if (error != null) return error;
+            addGoogleServicesIfPossible((int) clone.id);
             boolean opened = BlackBoxCore.get().launchApk(clone.originalPackage, (int) clone.id);
             return opened ? null : "The engine could not open this app.";
         } catch (Throwable e) {
             CrashLog.save("Launch " + clone.originalPackage, e);
             return "Launch failed: " + e;
+        }
+    }
+
+    /** Many apps need Google services. A failure here must not stop the app from opening. */
+    private void addGoogleServicesIfPossible(int userId) {
+        try {
+            BlackBoxCore core = BlackBoxCore.get();
+            if (!core.isSupportGms() || core.isInstallGms(userId)) return;
+            InstallResult result = core.installGms(userId);
+            if (!result.success) Log.w("CrazyClone", "Google services: " + result.msg);
+        } catch (Throwable e) {
+            Log.w("CrazyClone", "Google services could not be added", e);
         }
     }
 

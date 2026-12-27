@@ -112,6 +112,10 @@ public class MainActivity extends AppCompatActivity implements CloneAdapter.Acti
         });
         bind();
         refresh();
+        if (!"yes".equals(db.getSetting("asked_permissions", "no"))) {
+            db.putSetting("asked_permissions", "yes");
+            askPermissions();
+        }
         if (state == null) {
             showLastCrash(false);
             openShortcut(getIntent());
@@ -167,6 +171,7 @@ public class MainActivity extends AppCompatActivity implements CloneAdapter.Acti
         click(R.id.cc_permissions, new Runnable() {
             @Override
             public void run() {
+                askPermissions();
                 startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         Uri.parse("package:" + getPackageName())));
             }
@@ -181,7 +186,7 @@ public class MainActivity extends AppCompatActivity implements CloneAdapter.Acti
             @Override
             public void run() {
                 Dialogs.message(MainActivity.this, "About Crazy Clone",
-                        "Version 3.3\nEngine: BlackBox (Apache 2.0).\nNot every app can run inside a clone.\n\n"
+                        "Version 3.4\nEngine: BlackBox (Apache 2.0).\nNot every app can run inside a clone.\n\n"
                         + "Privacy: engine log upload is turned off. Cloned apps can use the network and the "
                         + "permissions you give Crazy Clone.");
             }
@@ -479,6 +484,14 @@ public class MainActivity extends AppCompatActivity implements CloneAdapter.Acti
         Intent open = new Intent(this, MainActivity.class).setAction(Intent.ACTION_VIEW).putExtra("clone_id", clone.id);
         shortcuts.requestPinShortcut(new ShortcutInfo.Builder(this, "clone_" + clone.id)
                 .setShortLabel(clone.appName).setIcon(Icon.createWithBitmap(bitmap)).setIntent(open).build(), null);
+    }
+
+    /** Cloned apps can only use what Crazy Clone itself is allowed to use. */
+    private void askPermissions() {
+        requestPermissions(new String[]{android.Manifest.permission.CAMERA,
+                android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.ACCESS_FINE_LOCATION,
+                android.Manifest.permission.READ_EXTERNAL_STORAGE,
+                android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 8);
     }
 
     private void requestFileAccess() {

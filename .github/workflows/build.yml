@@ -23,8 +23,13 @@ jobs:
       - name: Keep the same signing key between builds
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: crazyclone-debug-key-v1
+          path: ~/crazykey
+          key: crazyclone-signing-key-v2
+      - name: Create the signing key only if it is not cached
+        run: |
+          mkdir -p ~/crazykey
+          test -f ~/crazykey/crazy.keystore || keytool -genkeypair -keystore ~/crazykey/crazy.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname CN=CrazyClone
+          echo "CC_KEYSTORE=$HOME/crazykey/crazy.keystore" >> "$GITHUB_ENV"
       - name: Add Crazy Clone and turn off log upload
         run: |
           rm -rf engine/app
@@ -39,6 +44,11 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           chmod +x gradlew
           ./gradlew :app:assembleDebug --stacktrace
+      - name: Show signing certificate
+        run: |
+          for apk in engine/app/build/outputs/apk/debug/*.apk; do
+            "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk" | grep SHA-256
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: CrazyClone-APK

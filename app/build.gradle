@@ -10,8 +10,19 @@ android {
         applicationId "com.crazydeveloper.crazyclone"
         minSdk 26
         targetSdk rootProject.ext.targetSdkVersion
-        versionCode 6
-        versionName "3.3"
+        versionCode 7
+        versionName "3.4"
+    }
+    signingConfigs {
+        debug {
+            def keystore = System.getenv('CC_KEYSTORE')
+            if (keystore) {
+                storeFile file(keystore)
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
     }
     splits {
         abi {
