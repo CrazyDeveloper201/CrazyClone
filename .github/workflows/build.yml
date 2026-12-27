@@ -29,6 +29,7 @@ jobs:
         run: |
           rm -rf engine/app
           cp -r mine/app engine/app
+          python3 -I mine/patch_engine.py engine
           F=engine/Bcore/src/main/java/top/niunaijun/blackbox/app/configuration/ClientConfiguration.java
           sed -i 's/"-1003719573856"/""/' "$F"
           ! grep -q 1003719573856 "$F"
