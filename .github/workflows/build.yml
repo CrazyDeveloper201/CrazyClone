@@ -1,0 +1,40 @@
+name: Build Crazy Clone
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mine
+      - uses: actions/checkout@v4
+        with:
+          repository: ALEX5402/NewBlackbox
+          ref: 89b59836c66f173756a4ae258cf379a957649820
+          path: engine
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Add Crazy Clone and turn off log upload
+        run: |
+          rm -rf engine/app
+          unzip -o mine/overlay.zip -d engine
+          F=engine/Bcore/src/main/java/top/niunaijun/blackbox/app/configuration/ClientConfiguration.java
+          sed -i 's/"-1003719573856"/""/' "$F"
+          ! grep -q 1003719573856 "$F"
+      - name: Build
+        working-directory: engine
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CrazyClone-APK
+          path: engine/app/build/outputs/apk/debug/*.apk
