@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+ <color name="cc_bg">#0F1020</color>
+ <color name="cc_card">#1A1C31</color>
+ <color name="cc_text">#F1F2FA</color>
+ <color name="cc_sub">#A3A8C3</color>
+ <color name="cc_primary">#6D66F0</color>
+ <color name="cc_accent">#9D77F7</color>
+ <color name="cc_on">#FFFFFF</color>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+ <style name="CrazyTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+  <item name="colorPrimary">@color/cc_primary</item>
+  <item name="colorAccent">@color/cc_accent</item>
+  <item name="android:statusBarColor">@color/cc_primary</item>
+  <item name="android:navigationBarColor">@android:color/black</item>
+ </style>
+</resources>

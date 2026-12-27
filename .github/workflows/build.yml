@@ -20,10 +20,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Keep the same signing key between builds
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: crazyclone-debug-key-v1
       - name: Add Crazy Clone and turn off log upload
         run: |
           rm -rf engine/app
-          unzip -o mine/overlay.zip -d engine
+          cp -r mine/app engine/app
           F=engine/Bcore/src/main/java/top/niunaijun/blackbox/app/configuration/ClientConfiguration.java
           sed -i 's/"-1003719573856"/""/' "$F"
           ! grep -q 1003719573856 "$F"
