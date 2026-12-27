@@ -39,7 +39,7 @@ public class BlackBoxEngine implements VirtualizationEngine {
 
     private void applyLocation(CloneInfo clone) {
         try {
-            Properties values = CloneProfile.load(clone.id);
+            Properties values = CloneProfile.effective(clone.id);
             int userId = (int) clone.id;
             String latitude = values.getProperty(CloneProfile.LATITUDE, "");
             String longitude = values.getProperty(CloneProfile.LONGITUDE, "");

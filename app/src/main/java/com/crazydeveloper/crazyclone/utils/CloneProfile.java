@@ -15,6 +15,8 @@ public final class CloneProfile {
     public static final String[] BUILD_FIELDS = {"BRAND", "MANUFACTURER", "MODEL", "DEVICE"};
     public static final String LATITUDE = "latitude";
     public static final String LONGITUDE = "longitude";
+    /** Clone ids start at 1, so 0 is free for the settings shared by all clones. */
+    public static final long ALL_CLONES = 0;
     private static File folder;
 
     private CloneProfile() {
@@ -42,6 +44,21 @@ public final class CloneProfile {
         return values;
     }
 
+    /** The settings for all clones, replaced by any value set on this clone. */
+    public static Properties effective(long cloneId) {
+        Properties result = load(ALL_CLONES);
+        Properties own = load(cloneId);
+        for (String name : BUILD_FIELDS) {
+            String value = own.getProperty(name, "");
+            if (value.length() > 0) result.setProperty(name, value);
+        }
+        if (own.getProperty(LATITUDE, "").length() > 0) {
+            result.setProperty(LATITUDE, own.getProperty(LATITUDE));
+            result.setProperty(LONGITUDE, own.getProperty(LONGITUDE, ""));
+        }
+        return result;
+    }
+
     public static void save(long cloneId, Properties values) throws IOException {
         if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("Cannot create settings folder");
         FileOutputStream out = new FileOutputStream(new File(folder, cloneId + ".properties"));
@@ -59,7 +76,7 @@ public final class CloneProfile {
 
     /** Runs inside the cloned app's process. Only Java Build values change. */
     public static void applyDevice(int cloneId) {
-        Properties values = load(cloneId);
+        Properties values = effective(cloneId);
         for (String name : BUILD_FIELDS) {
             String value = values.getProperty(name, "");
             if (value.length() == 0) continue;

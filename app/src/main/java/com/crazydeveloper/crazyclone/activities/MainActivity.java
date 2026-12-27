@@ -164,6 +164,27 @@ public class MainActivity extends AppCompatActivity implements CloneAdapter.Acti
                 chooseTheme();
             }
         });
+        click(R.id.cc_device_all, new Runnable() {
+            @Override
+            public void run() {
+                ProfileDialog.show(MainActivity.this, CloneProfile.ALL_CLONES, new Runnable() {
+                    @Override
+                    public void run() {
+                        runJob(new Job() {
+                            @Override
+                            public String run() {
+                                String error = null;
+                                for (CloneInfo clone : db.getClones("", Integer.MAX_VALUE)) {
+                                    String result = engine.stop(clone);
+                                    if (result != null) error = result;
+                                }
+                                return error;
+                            }
+                        }, "Saved. Open the clones again.");
+                    }
+                });
+            }
+        });
         click(R.id.cc_files, new Runnable() {
             @Override
             public void run() {
@@ -188,7 +209,7 @@ public class MainActivity extends AppCompatActivity implements CloneAdapter.Acti
             @Override
             public void run() {
                 Dialogs.message(MainActivity.this, "About Crazy Clone",
-                        "Version 3.6\nEngine: BlackBox (Apache 2.0).\nNot every app can run inside a clone.\n\n"
+                        "Version 3.7\nEngine: BlackBox (Apache 2.0).\nNot every app can run inside a clone.\n\n"
                         + "Privacy: engine log upload is turned off. Cloned apps can use the network and the "
                         + "permissions you give Crazy Clone.");
             }

@@ -31,7 +31,8 @@ public final class ProfileDialog {
         }
         latitude.setText(saved.getProperty(CloneProfile.LATITUDE, ""));
         longitude.setText(saved.getProperty(CloneProfile.LONGITUDE, ""));
-        final AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("Device and location")
+        final AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(cloneId == CloneProfile.ALL_CLONES ? "All clones: device and location"
+                        : "This clone: device and location")
                 .setView(root).setPositiveButton("Save", null).setNegativeButton("Cancel", null)
                 .setNeutralButton("Use original", new DialogInterface.OnClickListener() {
                     @Override
