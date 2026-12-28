@@ -16,6 +16,7 @@ import java.util.Properties;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.core.GmsCore;
 import top.niunaijun.blackbox.entity.location.BLocation;
 import top.niunaijun.blackbox.entity.pm.InstallResult;
 import top.niunaijun.blackbox.fake.frameworks.BLocationManager;
@@ -27,6 +28,7 @@ public class BlackBoxEngine implements VirtualizationEngine {
         try {
             String error = ensureInstalled(context, clone);
             if (error != null) return error;
+            removeClonedPlayStore((int) clone.id);
             addGoogleServicesIfPossible((int) clone.id);
             applyLocation(clone);
             boolean opened = BlackBoxCore.get().launchApk(clone.originalPackage, (int) clone.id);
@@ -53,6 +55,23 @@ public class BlackBoxEngine implements VirtualizationEngine {
             }
         } catch (Throwable t) {
             CrashLog.save("Location", t);
+        }
+    }
+
+    /**
+     * The Play Store crashes inside the engine. Keep it out of clones; cloned apps then see the
+     * phone's own signed Play Store (see patch_engine.py).
+     */
+    private void removeClonedPlayStore(int userId) {
+        try {
+            GmsCore.remove(GmsCore.VENDING_PKG);
+            BlackBoxCore core = BlackBoxCore.get();
+            if (core.isInstalled(GmsCore.VENDING_PKG, userId)) {
+                core.stopPackage(GmsCore.VENDING_PKG, userId);
+                core.uninstallPackageAsUser(GmsCore.VENDING_PKG, userId);
+            }
+        } catch (Throwable e) {
+            Log.w("CrazyClone", "Could not remove the cloned Play Store", e);
         }
     }
 
@@ -128,6 +147,7 @@ public class BlackBoxEngine implements VirtualizationEngine {
             if (!core.isSupportGms()) return "Google services were not found on this phone.";
             String error = ensureInstalled(context, clone);
             if (error != null) return error;
+            removeClonedPlayStore((int) clone.id);
             if (core.isInstallGms((int) clone.id)) return null;
             InstallResult result = core.installGms((int) clone.id);
             return result.success ? null : result.msg;

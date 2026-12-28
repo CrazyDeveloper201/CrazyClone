@@ -209,7 +209,7 @@ public class MainActivity extends AppCompatActivity implements CloneAdapter.Acti
             @Override
             public void run() {
                 Dialogs.message(MainActivity.this, "About Crazy Clone",
-                        "Version 3.8\nEngine: BlackBox (Apache 2.0).\nNot every app can run inside a clone.\n\n"
+                        "Version 3.9\nEngine: BlackBox (Apache 2.0).\nNot every app can run inside a clone.\n\n"
                         + "Privacy: engine log upload is turned off. Cloned apps can use the network and the "
                         + "permissions you give Crazy Clone.");
             }
