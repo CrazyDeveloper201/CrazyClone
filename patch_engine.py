@@ -137,3 +137,26 @@ def fix_play_store(root):
 
 fix_play_store(sys.argv[1])
 
+
+
+# Binding Google's account service throws SecurityException, which crashed the cloned
+# Play services process. Report it as a failed bind so the caller gets a normal error.
+def fix_account_bind(root):
+    path = os.path.join(root, "Bcore/src/main/java/top/niunaijun/blackbox/core/system/accounts/BAccountManagerService.java")
+    with open(path, encoding="utf-8") as f:
+        source = f.read()
+    old = "if (!mContext.bindService(intent, this, flags)) {"
+    if source.count(old) != 1:
+        sys.exit("Account bind patch did not apply")
+    new = """boolean bound = false;
+            try {
+                bound = mContext.bindService(intent, this, flags);
+            } catch (SecurityException e) {
+                Log.w(TAG, "Not allowed to bind " + componentName, e);
+            }
+            if (!bound) {"""
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(source.replace(old, new))
+
+
+fix_account_bind(sys.argv[1])
